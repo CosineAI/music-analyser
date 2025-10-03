@@ -12,7 +12,7 @@ body {
   color: #222;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 header {
@@ -38,7 +38,7 @@ main {
   justify-content: center;
   min-height: 65vh;
   position: relative;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 footer {
@@ -59,4 +59,247 @@ footer {
     padding: 1.2rem 1rem 1.3rem;
   }
 
+}
+
+/* New UI styles */
+.uploader {
+  margin: 1rem 0 2rem 0;
+  padding: 1rem 1.2rem;
+  border: 2px dashed rgba(35, 39, 47, 0.2);
+  border-radius: 12px;
+  background: #fbfbfd;
+}
+
+.uploader input[type="file"] {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.uploader .hint {
+  color: #555;
+  font-size: 0.95rem;
+}
+
+.card {
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+  border-radius: 12px;
+  background: #f9fafb;
+  border: 1px solid rgba(35, 39, 47, 0.1);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+.results .card h2 {
+  margin-top: 0;
+}
+
+.badge {
+  display: inline-block;
+  background: #23272f;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+  margin-right: 0.4rem;
+}
+
+.small {
+  font-size: 0.9rem;
+  color: #444;
+}
+
+.list {
+  margin: 0.5rem 0 0 0;
+  padding-left: 1rem;
+}
+
+.list li {
+  margin: 0.15rem 0;
+}
+
+/* Chord timeline (vertical) */
+.timeline {
+  position: relative;
+  width: 16px;
+  margin: 0.5rem auto;
+  border-radius: 10px;
+  background: #f7f9fc;
+  box-shadow: inset 0 0 0 1px rgba(35,39,47,0.08);
+  /* Height set dynamically via JS */
+}
+
+.timeline-block {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+.timeline-block.neutral {
+  background: #e9edf3;
+}
+
+.timeline-label {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  background: #fff;
+  border: 1px solid rgba(35,39,47,0.12);
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  color: #1f2937;
+  box-shadow: 0 2px 6px rgba(42,54,96,0.1);
+  white-space: nowrap;
+}
+
+.timeline-label.left {
+  right: calc(100% + 12px);
+  border-left-width: 4px;
+  border-left-style: solid;
+}
+
+.timeline-label.right {
+  left: calc(100% + 12px);
+  border-right-width: 4px;
+  border-right-style: solid;
+}
+
+.timeline-label.neutral {
+  color: #6b7280;
+  border-color: rgba(35,39,47,0.08);
+}
+
+.timeline-connector {
+  position: absolute;
+  top: 0;
+  height: 1px;
+  width: 12px;
+  background: #cbd5e1;
+}
+
+.timeline-connector.left {
+  right: 100%;
+}
+
+.timeline-connector.right {
+  left: 100%;
+}
+
+.timeline-tick {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border-top: 1px dashed rgba(35,39,47,0.15);
+  font-size: 0.7rem;
+  color: #666;
+}
+
+/* Moving playhead on the timeline */
+.timeline-playhead {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300px; /* extend across the card area */
+  max-width: 300px; /* cap width at 300px */
+  height: 2px;
+  background: #ef4444; /* red accent */
+  box-shadow: 0 0 0 1px rgba(239,68,68,0.2), 0 1px 4px rgba(239,68,68,0.25);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Controls under timeline */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.controls input[type="range"] {
+  flex: 1;
+}
+
+/* Timeline actions (play/pause) */
+.timeline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0 8px 0;
+}
+
+.btn {
+  appearance: none;
+  border: none;
+  background: #23272f;
+  color: #fff;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  box-shadow: 0 2px 8px rgba(42,54,96,0.12);
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #1f2430;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Frequency lines */
+.freq-container {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 220px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid rgba(35, 39, 47, 0.1);
+  border-radius: 8px;
+}
+
+.freq-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 32px;
+  height: 100%; /* ensure percentage heights inside use the container height */
+}
+
+/* Wrapper that spans full chart height so bars can be sized correctly */
+.freq-barwrap {
+  position: relative;
+  height: 100%;
+  width: 16px; /* room for bar and slight padding */
+}
+
+/* The actual bar, anchored to bottom, height set via JS */
+.freq-line {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  border-radius: 4px;
+  background: #888;
+}
+
+.freq-percentage {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: #666;
+}
+
+.freq-label {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #444;
+  text-align: center;
 }
