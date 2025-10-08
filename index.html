@@ -30,8 +30,30 @@
       </div>
 
       <div class="card">
-        <h2>Song Structure (rough)</h2>
+        <h2>Song Structure</h2>
         <div id="structureResults"></div>
+        <div class="structure-actions">
+          <button id="suggestPop" class="btn">Suggest pop structure</button>
+          <button id="suggestSonata" class="btn">Suggest sonata form</button>
+          <button id="exportStructure" class="btn">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Section Timeline</h3>
+        <div id="sectionTimeline" class="section-timeline"></div>
+        <p class="small">Click a section to play from that point. Colors indicate repeated sections (A, B, ...).</p>
+        <div class="controls">
+          <label for="sectionScale" class="small">Scale</label>
+          <input id="sectionScale" type="range" min="8" max="40" step="1" value="18" />
+          <span id="sectionScaleValue" class="small">18 px/s</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Edit Sections</h2>
+        <div id="structureEditor"></div>
+        <p class="small">Rename A/B labels to roles like Verse, Chorus, Bridge. Suggestions are heuristic; adjust as needed.</p>
       </div>
 
       

@@ -303,3 +303,57 @@ footer {
   color: #444;
   text-align: center;
 }
+
+/* Structure actions */
+.structure-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Section timeline (vertical) */
+.section-timeline {
+  position: relative;
+  width: 20px;
+  margin: 0.5rem auto;
+  border-radius: 10px;
+  background: #f7f9fc;
+  box-shadow: inset 0 0 0 1px rgba(35,39,47,0.08);
+  /* Height set dynamically via JS */
+}
+
+.section-block {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  cursor: pointer;
+}
+
+.section-block:hover {
+  outline: 2px solid rgba(35,39,47,0.12);
+}
+
+/* Editor rows */
+.editor-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.editor-row input[type="text"] {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid rgba(35,39,47,0.15);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.editor-row .small {
+  min-width: 120px;
+  color: #6b7280;
+}

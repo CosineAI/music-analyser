@@ -20,6 +20,16 @@
   const timelineScaleValueEl = document.getElementById("timelineScaleValue");
   const timelinePlayButton = document.getElementById("timelinePlay");
 
+  // New UI elements for structure editing and section timeline
+  const structureEditorEl = document.getElementById("structureEditor");
+  const sectionTimelineEl = document.getElementById("sectionTimeline");
+  const suggestPopButton = document.getElementById("suggestPop");
+  const suggestSonataButton = document.getElementById("suggestSonata");
+  const exportStructureButton = document.getElementById("exportStructure");
+
+  const sectionScaleInput = document.getElementById("sectionScale");
+  const sectionScaleValueEl = document.getElementById("sectionScaleValue");
+
   let audioCtx;
   let lastAnalysis = null;
   let rafId = null;
@@ -48,6 +58,29 @@
     updateTimelineScaleLabel();
   }
 
+  // Section timeline scale
+  function getSectionScale() {
+    if (!sectionScaleInput) return null;
+    const v = parseFloat(sectionScaleInput.value || "18");
+    return isNaN(v) ? null : v;
+  }
+  function updateSectionScaleLabel() {
+    if (sectionScaleInput && sectionScaleValueEl) {
+      const v = getSectionScale() || 0;
+      sectionScaleValueEl.textContent = `${v} px/s`;
+    }
+  }
+  if (sectionScaleInput) {
+    sectionScaleInput.addEventListener("input", () => {
+      updateSectionScaleLabel();
+      if (lastAnalysis && lastAnalysis.segments && lastAnalysis.segments.length) {
+        renderSectionTimeline(lastAnalysis.segments, lastAnalysis.duration, getSectionScale());
+        updatePlayheadPosition();
+      }
+    });
+    updateSectionScaleLabel();
+  }
+
   // Play/pause button for timeline
   function updateTimelinePlayButton() {
     if (!timelinePlayButton) return;
@@ -64,15 +97,18 @@
 
   // Playhead animation
   function updatePlayheadPosition() {
-    if (!chordTimelineEl) return;
-    const ph = chordTimelineEl.querySelector(".timeline-playhead");
-    if (!ph) return;
-
-    const pxPerSec = parseFloat(chordTimelineEl.dataset.pxPerSec || "0") || 0;
-    const dur = parseFloat(chordTimelineEl.dataset.duration || "0") || (audioPlayer?.duration || 0);
-    const ct = Math.max(0, Math.min(dur, audioPlayer?.currentTime || 0));
-    const y = Math.round(ct * pxPerSec);
-    ph.style.top = `${y}px`;
+    const updateFor = (el) => {
+      if (!el) return;
+      const ph = el.querySelector(".timeline-playhead");
+      if (!ph) return;
+      const pxPerSec = parseFloat(el.dataset.pxPerSec || "0") || 0;
+      const dur = parseFloat(el.dataset.duration || "0") || (audioPlayer?.duration || 0);
+      const ct = Math.max(0, Math.min(dur, audioPlayer?.currentTime || 0));
+      const y = Math.round(ct * pxPerSec);
+      ph.style.top = `${y}px`;
+    };
+    updateFor(chordTimelineEl);
+    updateFor(sectionTimelineEl);
   }
 
   function startPlayheadAnimation() {
@@ -151,6 +187,10 @@
     resultsEl.style.display = "none";
     if (chordTimelineEl) chordTimelineEl.innerHTML = "";
     if (chordFrequencyEl) chordFrequencyEl.innerHTML = "";
+    const st = document.getElementById("sectionTimeline");
+    if (st) st.innerHTML = "";
+    const se = document.getElementById("structureEditor");
+    if (se) se.innerHTML = "";
     if (timelinePlayButton) {
       timelinePlayButton.disabled = true;
       timelinePlayButton.textContent = "Play";
@@ -189,12 +229,21 @@
 
     // Structure
     if (analysis.segments && analysis.segments.length > 0) {
-      const items = analysis.segments.map((seg) => {
-        return `<li><span class="badge">${seg.label}</span> ${fmtTime(seg.start)} – ${fmtTime(seg.end)}</li>`;
+      const items = analysis.segments.map((seg, idx) => {
+        const role = seg.role ? ` — <em>${seg.role}</em>` : "";
+        return `<li><span class="badge">${seg.label}</span> ${fmtTime(seg.start)} – ${fmtTime(seg.end)}${role}</li>`;
       });
       structureEl.innerHTML = `<ul class="list">${items.join("")}</ul>`;
+      // Render section timeline and editor
+      const scale = getSectionScale();
+      renderSectionTimeline(analysis.segments, analysis.duration, scale);
+      renderStructureEditor(analysis.segments);
     } else {
       structureEl.textContent = "No clear segments detected.";
+      const st = document.getElementById("sectionTimeline");
+      if (st) st.innerHTML = "";
+      const se = document.getElementById("structureEditor");
+      if (se) se.innerHTML = "";
     }
 
     // Chords visualizations only (no textual progression)
@@ -865,4 +914,266 @@
     }
   }
 
+// Color mapping for section labels (A, B, C...)
+  function segmentColor(label) {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const idx = chars.indexOf(label);
+    const hue = idx >= 0 ? Math.round(((idx % 12) / 12) * 360) : 200;
+    return `hsl(${hue}, 65%, 62%)`;
+  }
+
+  function renderSectionTimeline(segments, duration, forcedScale) {
+    const tl = document.getElementById("sectionTimeline");
+    if (!tl) return;
+    tl.innerHTML = "";
+
+    const dur = Math.max(0.1, duration || (segments[segments.length - 1]?.end || 0));
+    const pxPerSec = (typeof forcedScale === "number" && forcedScale > 0)
+      ? forcedScale
+      : Math.min(22, Math.max(8, 1200 / dur));
+    const height = Math.max(600, Math.round(pxPerSec * dur));
+    tl.style.height = `${height}px`;
+
+    tl.dataset.pxPerSec = String(pxPerSec);
+    tl.dataset.duration = String(dur);
+
+    const minutes = Math.floor(dur / 60);
+    for (let m = 1; m <= minutes; m++) {
+      const tick = document.createElement("div");
+      tick.className = "timeline-tick";
+      tick.style.top = `${Math.round(m * 60 * pxPerSec)}px`;
+      tick.textContent = `${m}m`;
+      tl.appendChild(tick);
+    }
+
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const h = Math.max(6, Math.round((seg.end - seg.start) * pxPerSec));
+      const top = Math.round(seg.start * pxPerSec);
+      const block = document.createElement("div");
+      block.className = "section-block";
+      block.style.top = `${top}px`;
+      block.style.height = `${h}px`;
+      block.style.background = segmentColor(seg.label);
+      block.title = `${seg.label} ${fmtTime(seg.start)}–${fmtTime(seg.end)}${seg.role ? " (" + seg.role + ")" : ""}`;
+      block.addEventListener("click", () => {
+        if (!audioPlayer) return;
+        audioPlayer.currentTime = seg.start;
+        audioPlayer.play();
+      });
+      tl.appendChild(block);
+    }
+
+    const ph = document.createElement("div");
+    ph.className = "timeline-playhead";
+    ph.style.top = "0px";
+    tl.appendChild(ph);
+  }
+
+  function renderStructureEditor(segments) {
+    const se = document.getElementById("structureEditor");
+    if (!se) return;
+    se.innerHTML = "";
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const row = document.createElement("div");
+      row.className = "editor-row";
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = seg.label;
+      const time = document.createElement("span");
+      time.className = "small";
+      time.textContent = `${fmtTime(seg.start)} – ${fmtTime(seg.end)}`;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "Role (e.g., Verse, Chorus, Bridge)";
+      input.value = seg.role || "";
+      input.dataset.index = String(i);
+      input.addEventListener("input", (ev) => {
+        const idx = parseInt(ev.target.dataset.index || "0", 10);
+        if (!isNaN(idx) && lastAnalysis && lastAnalysis.segments && lastAnalysis.segments[idx]) {
+          lastAnalysis.segments[idx].role = input.value;
+          // refresh summary list to show role
+          const items = lastAnalysis.segments.map((s) => {
+            const role = s.role ? ` — <em>${s.role}</em>` : "";
+            return `<li><span class="badge">${s.label}</span> ${fmtTime(s.start)} – ${fmtTime(s.end)}${role}</li>`;
+          });
+          structureEl.innerHTML = `<ul class="list">${items.join("")}</ul>`;
+        }
+      });
+
+      row.appendChild(badge);
+      row.appendChild(time);
+      row.appendChild(input);
+      se.appendChild(row);
+    }
+  }
+
+  function applyPopSuggestion() {
+    if (!lastAnalysis || !lastAnalysis.segments || lastAnalysis.segments.length === 0) return;
+    const { segments, duration } = lastAnalysis;
+
+    const stats = new Map(); // label -> { count, totalDur, firstStart }
+    for (const seg of segments) {
+      const d = Math.max(0, seg.end - seg.start);
+      const s = stats.get(seg.label) || { count: 0, totalDur: 0, firstStart: seg.start };
+      s.count += 1;
+      s.totalDur += d;
+      s.firstStart = Math.min(s.firstStart, seg.start);
+      stats.set(seg.label, s);
+    }
+
+    const labels = Array.from(stats.keys());
+    const chorusLabel = labels
+      .map((lab) => {
+        const s = stats.get(lab);
+        const avgDur = s.totalDur / s.count;
+        const score =
+          (s.count >= 2 ? 2.5 : 0) +
+          Math.min(1.5, avgDur / (duration / 6)) +
+          Math.min(1.5, s.firstStart / (duration / 2));
+        return { lab, score, count: s.count, avgDur, firstStart: s.firstStart };
+      })
+      .sort((a, b) => b.score - a.score)[0]?.lab || segments[0].label;
+
+    const verseLabel = labels
+      .filter((lab) => lab !== chorusLabel)
+      .map((lab) => {
+        const s = stats.get(lab);
+        const score =
+          (s.count >= 2 ? 2 : 0) +
+          Math.max(0, 1.2 - (s.firstStart / (duration / 3)));
+        return { lab, score, firstStart: s.firstStart };
+      })
+      .sort((a, b) => b.score - a.score)[0]?.lab || null;
+
+    let bridgeIdx = -1;
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const s = stats.get(seg.label);
+      const mid = seg.start / duration;
+      if (s.count === 1 && mid > 0.5 && mid < 0.85) {
+        bridgeIdx = i;
+        break;
+      }
+    }
+
+    const introIdx = 0;
+    const outroIdx = segments.length - 1;
+
+    let verseCount = 0;
+    let chorusCount = 0;
+
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      let role = "";
+      if (i === introIdx) {
+        const sd = seg.end - seg.start;
+        const s = stats.get(seg.label);
+        if (s.count === 1 && sd < 25) role = "Intro";
+      }
+      if (!role && seg.label === chorusLabel) {
+        chorusCount += 1;
+        role = `Chorus ${chorusCount}`;
+      }
+      if (!role && verseLabel && seg.label === verseLabel) {
+        verseCount += 1;
+        role = `Verse ${verseCount}`;
+      }
+      if (!role && i === bridgeIdx) {
+        role = "Bridge";
+      }
+      if (!role && i === outroIdx) {
+        const s = stats.get(seg.label);
+        if (s.count === 1) role = "Outro";
+      }
+      lastAnalysis.segments[i].role = role || lastAnalysis.segments[i].role || "";
+    }
+
+    renderStructureEditor(lastAnalysis.segments);
+    const items = lastAnalysis.segments.map((s) => {
+      const r = s.role ? ` — <em>${s.role}</em>` : "";
+      return `<li><span class="badge">${s.label}</span> ${fmtTime(s.start)} – ${fmtTime(s.end)}${r}</li>`;
+    });
+    structureEl.innerHTML = `<ul class="list">${items.join("")}</ul>`;
+    renderSectionTimeline(lastAnalysis.segments, lastAnalysis.duration, getSectionScale());
+  }
+
+  function applySonataSuggestion() {
+    if (!lastAnalysis || !lastAnalysis.segments || lastAnalysis.segments.length === 0) return;
+    const { segments, duration } = lastAnalysis;
+
+    const earlyCut = duration * 0.3;
+    const lateStart = duration * 0.6;
+
+    const earlyLabels = new Set();
+    for (const seg of segments) {
+      if (seg.end <= earlyCut) earlyLabels.add(seg.label);
+    }
+
+    let recapStartTime = null;
+    for (const seg of segments) {
+      if (seg.start >= lateStart && earlyLabels.has(seg.label)) {
+        recapStartTime = seg.start;
+        break;
+      }
+    }
+
+    const expositionEnd = Math.min(earlyCut, segments.find(s => s.end > earlyCut)?.start || earlyCut);
+    const developmentEnd = recapStartTime || duration;
+
+    for (const seg of segments) {
+      const mid = (seg.start + seg.end) / 2;
+      let role = "";
+      if (mid <= expositionEnd) role = "Exposition";
+      else if (mid <= developmentEnd) role = "Development";
+      else role = "Recapitulation";
+      seg.role = role;
+    }
+
+    renderStructureEditor(lastAnalysis.segments);
+    const items = lastAnalysis.segments.map((s) => {
+      const r = s.role ? ` — <em>${s.role}</em>` : "";
+      return `<li><span class="badge">${s.label}</span> ${fmtTime(s.start)} – ${fmtTime(s.end)}${r}</li>`;
+    });
+    structureEl.innerHTML = `<ul class="list">${items.join("")}</ul>`;
+    renderSectionTimeline(lastAnalysis.segments, lastAnalysis.duration, getSectionScale());
+  }
+
+  // Export structure to JSON (segments with label+role)
+  function exportStructure() {
+    if (!lastAnalysis || !lastAnalysis.segments) return;
+    const out = {
+      duration: lastAnalysis.duration,
+      bpm: lastAnalysis.mainBpm || null,
+      segments: lastAnalysis.segments.map(s => ({
+        start: s.start,
+        end: s.end,
+        label: s.label,
+        role: s.role || ""
+      }))
+    };
+    const txt = JSON.stringify(out, null, 2);
+    const blob = new Blob([txt], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "structure.json";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 0);
+  }
+
+  if (suggestPopButton) {
+    suggestPopButton.addEventListener("click", applyPopSuggestion);
+  }
+  if (suggestSonataButton) {
+    suggestSonataButton.addEventListener("click", applySonataSuggestion);
+  }
+  if (exportStructureButton) {
+    exportStructureButton.addEventListener("click", exportStructure);
+  }
 })();
